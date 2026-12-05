@@ -146,3 +146,36 @@ class GeminiExtractionResult(BaseModel):
     model_used: Optional[str] = None
 
 
+# ════════════════════════════════════════════════════════════════════════════
+# Phase 7.1: OpenCV + PaddleOCR Structured Extraction Schemas
+# ════════════════════════════════════════════════════════════════════════════
+
+class OCRProcessPathRequest(BaseModel):
+    contents_path: str
+    endbox_path: str
+    target_exp_no: Optional[int] = None
+    save_processed: bool = True
+
+
+class OCRSinglePathRequest(BaseModel):
+    image_path: str
+    expected_doc_type: Optional[str] = None
+    target_exp_no: Optional[int] = None
+    save_processed: bool = True
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# Phase 8: OpenCV Cross-Student Reuse Fingerprint & Region Comparison Schemas
+# ════════════════════════════════════════════════════════════════════════════
+
+class ReuseFingerprintPathRequest(BaseModel):
+    image_path: str
+
+
+class ReuseComparePathsRequest(BaseModel):
+    image_path_1: str
+    image_path_2: str
+
+
+
+

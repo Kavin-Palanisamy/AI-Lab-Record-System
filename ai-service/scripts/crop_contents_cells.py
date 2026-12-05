@@ -14,7 +14,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from app.verification.contents_parser import DATE_RE, _find_columns, load_paddleocr_json  # noqa: E402
+from app.verification.contents_parser import DATE_RE, ROW_START_RE, _find_columns, load_paddleocr_json  # noqa: E402
 
 PAD_FRAC = 0.09   # row padding as a fraction of the row pitch
 OUT_DIR = os.path.join("ai", "inference", "crops")
@@ -32,7 +32,7 @@ def main(json_path: str) -> None:
         sys.exit(f"Image is {w}x{h} but the OCR json was made on {meta['image_size']}. Re-run ocr_page.py.")
 
     lines = load_paddleocr_json(json_path)
-    anchors = [i for i, ln in enumerate(lines) if DATE_RE.search(ln.text)]
+    anchors = [i for i, ln in enumerate(lines) if DATE_RE.search(ln.text) or ROW_START_RE.match(ln.text)]
     if not anchors:
         sys.exit("No dated rows found in the OCR json.")
     cols = _find_columns(lines[: anchors[0]])

@@ -26,6 +26,7 @@ SERIAL_PREFIX_RE = re.compile(r"^\W*(\d{1,2})\s*[)\]:.]\s*$")
 NUM_ONLY_RE = re.compile(r"^[^\w]*(\d{1,3}(?:\.\d)?)[^\w]*$")
 TRAILING_NUM_RE = re.compile(r"\s(\d{1,3})\W*$")
 ROW_START_RE = re.compile(r"^\W{0,2}(\d{1,2})\s*\)")  # '2)' at the start of a line
+DEFAULT_MAX_MARKS = 75.0  # full mark per experiment (confirmed by the user)
 
 
 @dataclass
@@ -138,7 +139,7 @@ def _split_trailing_page(
 def parse_contents(
     lines: Sequence[OcrLine],
     target_exp_no: Optional[int] = None,
-    max_marks: float = 10.0,
+    max_marks: float = DEFAULT_MAX_MARKS,
 ) -> ContentsParseResult:
     res = ContentsParseResult(target_exp_no=target_exp_no)
     anchors = [
@@ -157,10 +158,12 @@ def parse_contents(
 
     anchor_y: List[float] = []
     tol = 0.0
+    pitch = 0.0
     if res.geometry_used:
         anchor_y = [_cy(lines[i].box) for i in anchors]  # type: ignore[arg-type]
         if len(anchor_y) > 1:
-            tol = 0.15 * statistics.median(b - a for a, b in zip(anchor_y, anchor_y[1:]))
+            pitch = statistics.median(b - a for a, b in zip(anchor_y, anchor_y[1:]))
+            tol = 0.15 * pitch
 
     def row_of(idx: int, ln: OcrLine) -> Optional[int]:
         if res.geometry_used and ln.box is not None:
@@ -169,6 +172,9 @@ def parse_contents(
             for k, ay in enumerate(anchor_y):
                 if ay - tol <= cy:
                     found = k
+            # text far below the last row is not part of the table (e.g. printed page number)
+            if found is not None and found == len(anchor_y) - 1 and pitch and cy > anchor_y[found] + 1.6 * pitch:
+                return None
             return found
         found = None
         for k, ai in enumerate(anchors):
@@ -324,7 +330,7 @@ if __name__ == "__main__":
         print("usage: contents_parser.py <paddleocr_res.json> [experiment_no]")
         sys.exit(1)
     target = int(sys.argv[2]) if len(sys.argv) > 2 else None
-    max_marks = float(sys.argv[3]) if len(sys.argv) > 3 else 10.0
+    max_marks = float(sys.argv[3]) if len(sys.argv) > 3 else DEFAULT_MAX_MARKS
     result = parse_contents(load_paddleocr_json(sys.argv[1]), target_exp_no=target, max_marks=max_marks)
     print(f"header_found={result.header_found} geometry_used={result.geometry_used} flags={result.flags}")
     for r in result.rows:

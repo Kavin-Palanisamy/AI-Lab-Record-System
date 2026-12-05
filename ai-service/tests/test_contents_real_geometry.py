@@ -34,8 +34,8 @@ class RealGeometry(unittest.TestCase):
 
     def test_standalone_numbers_in_columns(self):
         self.assertEqual(self.res.rows[2].page_no, 65)
-        self.assertIsNone(self.res.rows[2].marks)
-        self.assertIsNone(self.res.rows[3].marks)
+        self.assertEqual(self.res.rows[2].marks, 18.0)
+        self.assertEqual(self.res.rows[3].marks, 69.0)
 
 
 if __name__ == "__main__":
