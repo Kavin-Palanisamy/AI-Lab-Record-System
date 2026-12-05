@@ -58,6 +58,13 @@ export const SubmitRecord: React.FC = () => {
     };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (image1Preview) URL.revokeObjectURL(image1Preview);
+      if (image2Preview) URL.revokeObjectURL(image2Preview);
+    };
+  }, [image1Preview, image2Preview]);
+
   const loadData = async () => {
     try {
       setIsLoading(true);
@@ -89,15 +96,71 @@ export const SubmitRecord: React.FC = () => {
   const selectedExperiment = experiments.find((e) => e.id === selectedExpId);
   const existingRecord = records.find((r) => r.experimentId === selectedExpId);
 
-  // File selection handlers
+  const MAX_FILE_SIZE = 15 * 1024 * 1024; // 15MB matching backend limit
+  const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+  const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
+
+  const validateImage = (file: File, label: string): boolean => {
+    if (!file || file.size === 0) {
+      setErrorMessage(`${label} is empty. Please upload a valid non-empty photograph.`);
+      return false;
+    }
+
+    if (file.size > MAX_FILE_SIZE) {
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      setErrorMessage(
+        `${label} exceeds the 15 MB size limit (${sizeMb} MB). Please choose a smaller photograph.`
+      );
+      return false;
+    }
+
+    const mime = (file.type || '').toLowerCase();
+    const ext = file.name ? file.name.substring(file.name.lastIndexOf('.')).toLowerCase() : '';
+    const isValidMime = ALLOWED_MIME_TYPES.includes(mime);
+    const isValidExt = ALLOWED_EXTENSIONS.includes(ext);
+
+    if (!isValidMime && !isValidExt) {
+      setErrorMessage(
+        `${label} has an invalid format (${file.type || ext || 'unknown'}). Only PNG, JPG, and WEBP photographs are allowed.`
+      );
+      return false;
+    }
+
+    return true;
+  };
+
+  // File selection handlers with validation and URL cleanup
   const handleFileSelect = (target: 'image1' | 'image2', file: File) => {
-    const previewUrl = URL.createObjectURL(file);
+    const label = target === 'image1' ? 'Image 1 (Contents/Index Row)' : 'Image 2 (Evaluation Box)';
+    if (!validateImage(file, label)) {
+      return;
+    }
+
     if (target === 'image1') {
+      if (image1Preview) URL.revokeObjectURL(image1Preview);
+      const previewUrl = URL.createObjectURL(file);
       setImage1File(file);
       setImage1Preview(previewUrl);
     } else {
+      if (image2Preview) URL.revokeObjectURL(image2Preview);
+      const previewUrl = URL.createObjectURL(file);
       setImage2File(file);
       setImage2Preview(previewUrl);
+    }
+    setAnalysisResult(null);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+  };
+
+  const handleRemoveImage = (target: 'image1' | 'image2') => {
+    if (target === 'image1') {
+      if (image1Preview) URL.revokeObjectURL(image1Preview);
+      setImage1File(null);
+      setImage1Preview(null);
+    } else {
+      if (image2Preview) URL.revokeObjectURL(image2Preview);
+      setImage2File(null);
+      setImage2Preview(null);
     }
     setAnalysisResult(null);
     setErrorMessage(null);
@@ -149,7 +212,11 @@ export const SubmitRecord: React.FC = () => {
 
   // Run AI Two-Image Analysis
   const handleRunAiAnalysis = async () => {
-    if (!selectedExpId || !image1File || !image2File) {
+    if (!selectedExpId) {
+      setErrorMessage('Please select an assigned experiment.');
+      return;
+    }
+    if (!image1File || !image2File) {
       setErrorMessage('Please upload both Image 1 (Contents/Index Row) and Image 2 (End-of-Experiment Box).');
       return;
     }
@@ -163,9 +230,51 @@ export const SubmitRecord: React.FC = () => {
       setAnalysisResult(result);
     } catch (err: any) {
       console.error('AI analysis error:', err);
-      setErrorMessage(err.message || 'AI verification failed. Please try again.');
+      setErrorMessage(err.message || 'AI verification failed. Please check your images and connection.');
     } finally {
       setIsAnalyzing(false);
+    }
+  };
+
+  // Full Direct Submission Workflow (Analyze + Finalize)
+  const handleSubmitBothImages = async () => {
+    if (!selectedExpId) {
+      setErrorMessage('Please select an assigned experiment.');
+      return;
+    }
+    if (!image1File || !image2File) {
+      setErrorMessage('Both Image 1 (Contents/Index Row) and Image 2 (Evaluation Box) are required. Please upload both images before submitting.');
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      setErrorMessage(null);
+      setSuccessMessage(null);
+
+      // Step 1: Analyze if not yet analyzed
+      let result = analysisResult;
+      if (!result) {
+        result = await api.analyzeExperimentSubmission(selectedExpId, image1File, image2File);
+        setAnalysisResult(result);
+      }
+
+      if (result.studentStatus === 'BLOCKED' || result.ownershipStatus === 'REJECTED') {
+        setErrorMessage(result.reviewReason || 'Security conflict detected. Submission cannot be verified.');
+        return;
+      }
+
+      // Step 2: Finalize submission
+      await api.finalizeExperimentSubmission(selectedExpId);
+      setSuccessMessage('Physical laboratory record submitted and recorded successfully! Redirecting to dashboard...');
+      setTimeout(() => {
+        navigate('/student/dashboard');
+      }, 1500);
+    } catch (err: any) {
+      console.error('Failed to submit:', err);
+      setErrorMessage(err.message || 'Failed to submit evidence. Please try again.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -176,7 +285,7 @@ export const SubmitRecord: React.FC = () => {
     try {
       setIsSubmitting(true);
       await api.finalizeExperimentSubmission(selectedExpId);
-      setSuccessMessage('Physical laboratory record submitted and recorded successfully!');
+      setSuccessMessage('Physical laboratory record submitted and recorded successfully! Redirecting to dashboard...');
       setTimeout(() => {
         navigate('/student/dashboard');
       }, 1500);
@@ -373,9 +482,14 @@ export const SubmitRecord: React.FC = () => {
                 </div>
               </div>
               {image1File && (
-                <span className="text-[11px] font-semibold text-emerald-400 flex items-center gap-1 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-800/40">
-                  <Check className="w-3 h-3" /> Ready
-                </span>
+                <div className="flex flex-col items-end gap-0.5">
+                  <span className="text-[11px] font-semibold text-emerald-400 flex items-center gap-1 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-800/40">
+                    <Check className="w-3 h-3" /> Ready
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-mono">
+                    {(image1File.size / (1024 * 1024)).toFixed(2)} MB
+                  </span>
+                </div>
               )}
             </div>
 
@@ -392,18 +506,14 @@ export const SubmitRecord: React.FC = () => {
                     Replace
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp"
                       className="hidden"
                       onChange={(e) => e.target.files?.[0] && handleFileSelect('image1', e.target.files[0])}
                     />
                   </label>
                   <button
                     type="button"
-                    onClick={() => {
-                      setImage1File(null);
-                      setImage1Preview(null);
-                      setAnalysisResult(null);
-                    }}
+                    onClick={() => handleRemoveImage('image1')}
                     className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold"
                   >
                     Remove
@@ -422,6 +532,9 @@ export const SubmitRecord: React.FC = () => {
                   <p className="text-[11px] text-slate-400 max-w-xs mx-auto">
                     Capture the notebook's index page showing Experiment {selectedExperiment?.experimentNumber} title, date, and mark.
                   </p>
+                  <p className="text-[10px] text-slate-500">
+                    Formats: PNG, JPG, WEBP • Max: 15 MB
+                  </p>
                 </div>
 
                 <div className="flex items-center justify-center gap-2 pt-2">
@@ -430,7 +543,7 @@ export const SubmitRecord: React.FC = () => {
                     <span>Choose File</span>
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp"
                       className="hidden"
                       onChange={(e) => e.target.files?.[0] && handleFileSelect('image1', e.target.files[0])}
                     />
@@ -466,9 +579,14 @@ export const SubmitRecord: React.FC = () => {
                 </div>
               </div>
               {image2File && (
-                <span className="text-[11px] font-semibold text-emerald-400 flex items-center gap-1 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-800/40">
-                  <Check className="w-3 h-3" /> Ready
-                </span>
+                <div className="flex flex-col items-end gap-0.5">
+                  <span className="text-[11px] font-semibold text-emerald-400 flex items-center gap-1 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-800/40">
+                    <Check className="w-3 h-3" /> Ready
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-mono">
+                    {(image2File.size / (1024 * 1024)).toFixed(2)} MB
+                  </span>
+                </div>
               )}
             </div>
 
@@ -485,18 +603,14 @@ export const SubmitRecord: React.FC = () => {
                     Replace
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp"
                       className="hidden"
                       onChange={(e) => e.target.files?.[0] && handleFileSelect('image2', e.target.files[0])}
                     />
                   </label>
                   <button
                     type="button"
-                    onClick={() => {
-                      setImage2File(null);
-                      setImage2Preview(null);
-                      setAnalysisResult(null);
-                    }}
+                    onClick={() => handleRemoveImage('image2')}
                     className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold"
                   >
                     Remove
@@ -515,6 +629,9 @@ export const SubmitRecord: React.FC = () => {
                   <p className="text-[11px] text-slate-400 max-w-xs mx-auto">
                     Capture the end-of-experiment mark-box showing Pre-Lab, Execution, Result, Record, and Total marks.
                   </p>
+                  <p className="text-[10px] text-slate-500">
+                    Formats: PNG, JPG, WEBP • Max: 15 MB
+                  </p>
                 </div>
 
                 <div className="flex items-center justify-center gap-2 pt-2">
@@ -523,7 +640,7 @@ export const SubmitRecord: React.FC = () => {
                     <span>Choose File</span>
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp"
                       className="hidden"
                       onChange={(e) => e.target.files?.[0] && handleFileSelect('image2', e.target.files[0])}
                     />
@@ -542,36 +659,66 @@ export const SubmitRecord: React.FC = () => {
           </div>
         </div>
 
-        {/* Action Button: AI ANALYSE */}
+        {/* Action Buttons: SUBMIT RECORD / AI PRE-CHECK */}
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-xs text-slate-400">
             {image1File && image2File
-              ? '✓ Both physical pages are selected and ready for AI verification.'
-              : '⚠️ Please select both required physical notebook images to enable AI verification.'}
+              ? '✓ Both physical pages are selected and validated for submission.'
+              : !image1File && !image2File
+              ? '⚠️ Both Image 1 (Contents) and Image 2 (Evaluation Box) are required to submit.'
+              : !image1File
+              ? '⚠️ Image 1 (Contents/Index Row) is still required.'
+              : '⚠️ Image 2 (Evaluation Box) is still required.'}
           </div>
 
-          <button
-            type="button"
-            disabled={!image1File || !image2File || isAnalyzing}
-            onClick={handleRunAiAnalysis}
-            className={`px-8 py-3.5 rounded-xl font-bold text-sm flex items-center gap-2.5 transition shadow-lg ${
-              !image1File || !image2File || isAnalyzing
-                ? 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700/50'
-                : 'bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white shadow-indigo-600/30'
-            }`}
-          >
-            {isAnalyzing ? (
-              <>
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>Analysing Both Pages Together...</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-4 h-4" />
-                <span>AI ANALYSE</span>
-              </>
-            )}
-          </button>
+          <div className="flex items-center gap-3 w-full sm:w-auto">
+            <button
+              type="button"
+              disabled={!image1File || !image2File || isAnalyzing || isSubmitting}
+              onClick={handleRunAiAnalysis}
+              className={`px-5 py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition border ${
+                !image1File || !image2File || isAnalyzing || isSubmitting
+                  ? 'bg-slate-800 text-slate-500 cursor-not-allowed border-slate-700/50'
+                  : 'bg-slate-800/80 hover:bg-slate-700 text-indigo-300 border-indigo-500/30'
+              }`}
+              title="Inspect multi-signal AI verification breakdown before recording"
+            >
+              {isAnalyzing ? (
+                <>
+                  <div className="w-3.5 h-3.5 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
+                  <span>Verifying...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>AI Pre-Check</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              disabled={!image1File || !image2File || isSubmitting || isAnalyzing}
+              onClick={handleSubmitBothImages}
+              className={`flex-1 sm:flex-initial px-8 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2.5 transition shadow-lg ${
+                !image1File || !image2File || isSubmitting || isAnalyzing
+                  ? 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700/50'
+                  : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-emerald-600/30'
+              }`}
+            >
+              {isSubmitting ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span>Submitting Evidence...</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>SUBMIT RECORD</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Error / Feedback alerts */}

@@ -25,18 +25,45 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     ...(options.headers as Record<string, string>),
   };
 
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${endpoint}`, {
+      ...options,
+      headers,
+    });
+  } catch (netErr: any) {
+    const error: any = new Error(
+      'Network error: Unable to connect to SecureLab server. Please check your network connection.'
+    );
+    error.code = 'NETWORK_ERROR';
+    throw error;
+  }
 
-  const data = await response.json();
+  let data: any = null;
+  const contentType = response.headers.get('content-type') || '';
+  if (contentType.includes('application/json')) {
+    data = await response.json().catch(() => null);
+  }
 
   if (!response.ok) {
-    const error: any = new Error(data.message || 'Request failed');
+    let msg = data?.message;
+    if (!msg) {
+      if (response.status === 401) {
+        msg = 'Your session has expired or authentication is required. Please log in again.';
+      } else if (response.status === 403) {
+        msg = 'Access denied: You do not have permission to perform this action.';
+      } else if (response.status === 404) {
+        msg = 'The requested record or resource was not found.';
+      } else if (response.status === 413) {
+        msg = 'File size is too large. Maximum allowed size is 15 MB per image.';
+      } else {
+        msg = `Request failed with status ${response.status}`;
+      }
+    }
+    const error: any = new Error(msg);
     error.status = response.status;
-    error.code = data.code;
-    error.details = data.details;
+    error.code = data?.code;
+    error.details = data?.details;
     throw error;
   }
 
@@ -362,6 +389,54 @@ export const api = {
     return res.data;
   },
 
+  async runRecordOcrExtraction(recordId: string): Promise<any> {
+    const res: any = await request(`/faculty/records/${recordId}/run-ocr`, {
+      method: 'POST',
+    });
+    return res.data;
+  },
+
+  async verifyFacultyOcrField(
+    recordId: string,
+    payload: {
+      documentSection: 'contents' | 'endbox';
+      rowIndex?: number;
+      fieldKey: string;
+      action: 'CONFIRMED' | 'CORRECTED' | 'UNREADABLE' | 'RETAKE_REQUESTED';
+      facultyValue?: string;
+      notes?: string;
+      requestRecordRetake?: boolean;
+    }
+  ): Promise<any> {
+    const res: any = await request(`/faculty/records/${recordId}/ocr-verify-field`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  },
+
+  async runCrossStudentReuseAnalysis(recordId: string): Promise<any> {
+    const res: any = await request(`/faculty/records/${recordId}/run-reuse-analysis`, {
+      method: 'POST',
+    });
+    return res.data;
+  },
+
+  async reviewCrossStudentReuseMatch(
+    recordId: string,
+    payload: {
+      matchId?: string;
+      action: 'CONFIRM_LEGITIMATE' | 'FLAG_INVESTIGATION' | 'MARK_REVIEWED' | 'REQUEST_FRESH_EVIDENCE';
+      notes?: string;
+    }
+  ): Promise<any> {
+    const res: any = await request(`/faculty/records/${recordId}/reuse-review`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  },
+
   async facultyApproveOwnership(recordId: string, notes?: string): Promise<any> {
     const res: any = await request(`/faculty/records/${recordId}/ownership-approve`, {
       method: 'POST',
@@ -448,6 +523,61 @@ export const api = {
     document.body.appendChild(a);
     a.click();
     a.remove();
+  },
+
+  // ─── Phase 4 Secure Image Retrieval ─────────────────────────────────────────
+  async getRecordContentsBlobUrl(recordId: string): Promise<string> {
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE}/records/${recordId}/images/contents`, {
+        headers: getAuthHeader(),
+      });
+    } catch {
+      throw new Error('Network error: Unable to load contents image from server.');
+    }
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('Authentication required to view this image. Please log in.');
+      }
+      if (response.status === 403) {
+        throw new Error('Access denied: You are not authorized to view this record image.');
+      }
+      if (response.status === 404) {
+        throw new Error('Contents image not found or not yet uploaded for this submission.');
+      }
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.message || `Failed to fetch contents image (${response.status})`);
+    }
+    const blob = await response.blob();
+    return window.URL.createObjectURL(blob);
+  },
+
+  async getRecordEndBoxBlobUrl(recordId: string): Promise<string> {
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE}/records/${recordId}/images/endbox`, {
+        headers: getAuthHeader(),
+      });
+    } catch {
+      throw new Error('Network error: Unable to load evaluation box image from server.');
+    }
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('Authentication required to view this image. Please log in.');
+      }
+      if (response.status === 403) {
+        throw new Error('Access denied: You are not authorized to view this record image.');
+      }
+      if (response.status === 404) {
+        throw new Error('Evaluation box image not found or not yet uploaded for this submission.');
+      }
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.message || `Failed to fetch endbox image (${response.status})`);
+    }
+    const blob = await response.blob();
+    return window.URL.createObjectURL(blob);
   },
 };
 

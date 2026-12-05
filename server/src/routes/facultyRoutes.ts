@@ -29,6 +29,10 @@ import {
 } from '../controllers/facultyController.js';
 import {
   getFacultyOwnershipDetails,
+  runRecordOcrExtraction,
+  verifyFacultyOcrField,
+  runCrossStudentReuseAnalysis,
+  reviewCrossStudentReuseMatch,
   facultyApproveOwnership,
   facultyRejectOwnership,
   facultyRequestRetake,
@@ -79,6 +83,10 @@ router.get('/records/:id/sheet', getRecordSheet);
 
 // Phase 7: Document Ownership Verification (Faculty)
 router.get('/records/:id/ownership-details', getFacultyOwnershipDetails);
+router.post('/records/:id/run-ocr', runRecordOcrExtraction);
+router.post('/records/:id/ocr-verify-field', verifyFacultyOcrField);
+router.post('/records/:id/run-reuse-analysis', runCrossStudentReuseAnalysis);
+router.post('/records/:id/reuse-review', reviewCrossStudentReuseMatch);
 router.post('/records/:id/ownership-approve', facultyApproveOwnership);
 router.post('/records/:id/ownership-reject', facultyRejectOwnership);
 router.post('/records/:id/ownership-retake', facultyRequestRetake);

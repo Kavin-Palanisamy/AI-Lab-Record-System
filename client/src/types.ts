@@ -85,6 +85,7 @@ export interface LabRecord {
   templateVersion?: string;
   reviewDurationSeconds?: number;
   imagePath: string | null;
+  endBoxImagePath?: string | null;
   detectedStudentRegisterNumber: string | null;
   detectedMark: number | null;
   facultyAwardedMark?: number | null;
@@ -326,4 +327,239 @@ export interface BulkApproveResult {
   approved: LabRecord[];
   skipped: string[];
 }
+
+export interface OCRCandidateReading {
+  variant: string;
+  text: string;
+  score: number;
+  rejected?: string;
+  nonNumeric?: boolean;
+}
+
+export interface ContentsExperimentOCR {
+  serialNumber?: string | null;
+  experimentNumber: string | null;
+  experimentTitle: string | null;
+  date: string | null;
+  pageNumber: string | null;
+  marks: string | null;
+  signatureDetected?: boolean | null;
+  confidence: number;
+  fieldConfidences?: Record<string, number>;
+  candidates?: Record<string, OCRCandidateReading[]>;
+  uncertainFields?: string[];
+  flags?: string[];
+}
+
+export interface ContentsLayoutRegions {
+  layoutType: string;
+  imageSize?: { width: number; height: number };
+  tableBoundary?: number[] | null;
+  horizontalSeparatorsCount?: number;
+  verticalSeparatorsCount?: number;
+  columnBoundaries?: Record<string, number[]>;
+  detectedRowCount?: number;
+  rows?: Array<{
+    rowIndex: number;
+    box: number[];
+    cells: Record<string, number[]>;
+  }>;
+}
+
+export interface ContentsOCRResult {
+  documentType: string;
+  layoutType?: string;
+  layoutRegions?: ContentsLayoutRegions;
+  rows?: ContentsExperimentOCR[];
+  experiments?: ContentsExperimentOCR[];
+  processingStatus: string;
+  warnings: string[];
+  error?: string;
+  rawOcrConfidence?: number;
+  preprocessing?: {
+    originalResolution?: { width: number; height: number };
+    processedResolution?: { width: number; height: number };
+    skewAngleDeg?: number;
+    skewCorrected?: boolean;
+    orientationAngleDeg?: number;
+    blurScore?: number;
+    brightness?: number;
+    contrast?: number;
+    qualityDecision?: string;
+    warnings?: string[];
+  };
+}
+
+export interface ArithmeticCheckResult {
+  expectedTotal: number | null;
+  extractedTotal: number | null;
+  matches: boolean | null;
+  componentsCount: number;
+  componentsExpected: number;
+  componentsComplete: boolean;
+  warning?: string | null;
+}
+
+export interface EndBoxLayoutRegions {
+  layoutType: string;
+  imageSize?: { width: number; height: number };
+  evaluationBoxBoundary?: number[] | null;
+  horizontalSeparators?: number[];
+  verticalSeparators?: number[];
+  columnBoundaries?: Record<string, number[]>;
+  markCells?: Array<{
+    key: string;
+    rowBox: number[];
+    labelBox: number[];
+    allottedBox: number[];
+    awardedBox: number[];
+  }>;
+  signatureZone?: number[] | null;
+  pageNumberZone?: number[] | null;
+}
+
+export interface EndBoxOCRResult {
+  documentType: string;
+  layoutType?: string;
+  layoutRegions?: EndBoxLayoutRegions;
+  experimentNumber: string | null;
+  pageNumber?: string | null;
+  marks?: {
+    preLab: string | null;
+    execution: string | null;
+    result: string | null;
+    postLab: string | null;
+    labRecord: string | null;
+    total: string | null;
+  };
+  maxMarks?: Record<string, string | null>;
+  signatureDetected: boolean | null;
+  signatureText?: string | null;
+  resultSummary?: string | null;
+  confidence?: number;
+  fieldConfidences?: Record<string, number>;
+  candidates?: Record<string, OCRCandidateReading[]>;
+  uncertainFields?: string[];
+  arithmeticCheck?: ArithmeticCheckResult | null;
+  processingStatus: string;
+  warnings: string[];
+  error?: string;
+  rawOcrConfidence?: number;
+  preprocessing?: Record<string, any>;
+}
+
+export interface PairOCRProcessingResult {
+  success: boolean;
+  processingStatus: 'completed' | 'partial' | 'failed' | 'unavailable';
+  ocrProvider: string;
+  contents?: ContentsOCRResult;
+  endbox?: EndBoxOCRResult;
+  warnings?: string[];
+  error?: string;
+  processedAt?: string;
+}
+
+export interface FacultyDatabaseInfo {
+  experimentNumber: number | null;
+  experimentTitle: string | null;
+  expectedEndBoxPageNumber: number | null;
+  maxMark: number | null;
+  sessionDate: string | null;
+  detectedMark: number | null;
+  facultyAwardedMark: number | null;
+  markVerificationStatus: string | null;
+}
+
+export type FacultyOcrVerificationStatus =
+  | 'CONFIRMED'
+  | 'CORRECTED'
+  | 'UNREADABLE'
+  | 'RETAKE_REQUESTED';
+
+export interface FacultyOcrVerificationItem {
+  id: string;
+  recordId: string;
+  documentSection: 'contents' | 'endbox';
+  rowIndex: number;
+  fieldKey: string;
+  originalOcrValue: string | null;
+  originalConfidence: number | null;
+  facultyValue: string | null;
+  verificationStatus: FacultyOcrVerificationStatus;
+  notes: string | null;
+  verifiedByFacultyId: string;
+  verifiedByName: string;
+  verifiedAt: string;
+  updatedAt: string;
+}
+
+export interface FacultyArithmeticSummary {
+  expectedTotal: number | null;
+  effectiveTotal: number | null;
+  matches: boolean | null;
+  componentsCount: number;
+  componentsExpected: number;
+}
+
+export type CrossStudentReuseClassification =
+  | 'EXACT_DUPLICATE'
+  | 'HIGH_VISUAL_SIMILARITY'
+  | 'PARTIAL_DOCUMENT_SIMILARITY'
+  | 'NO_SIGNIFICANT_SIMILARITY'
+  | 'INSUFFICIENT_EVIDENCE';
+
+export type CrossStudentReuseReviewStatus =
+  | 'PENDING_REVIEW'
+  | 'LEGITIMATE_SIMILARITY_CONFIRMED'
+  | 'FLAGGED_FOR_INVESTIGATION'
+  | 'REVIEWED'
+  | 'FRESH_EVIDENCE_REQUESTED';
+
+export interface CrossStudentReuseMatchItem {
+  id: string;
+  recordId: string;
+  studentId: string;
+  matchedRecordId: string | null;
+  matchedStudentId: string | null;
+  matchedStudentName: string | null;
+  matchedStudentRegisterNumber: string | null;
+  matchedRecordCode: string | null;
+  matchedExperimentTitle: string | null;
+  matchedExperimentNumber: number | null;
+  matchedSubmissionTimestamp: string | null;
+  hasMatchedContentsImage: boolean;
+  hasMatchedEndBoxImage: boolean;
+  classification: CrossStudentReuseClassification;
+  classificationLabel: string;
+  exactHashMatch: boolean;
+  matchedImageTypes: string[];
+  imageSimilarityScore: number;
+  documentContentSimilarity: number;
+  layoutStructureSimilarity: number;
+  handwritingRegionSimilarity: number;
+  reasons: string[];
+  evidence: {
+    imageMetrics?: Record<string, any>;
+    documentMetrics?: Record<string, any>;
+    matchedRegions?: Array<{
+      imageType: 'INDEX' | 'END_BOX';
+      label: string;
+      similarity: number;
+      boxCurrent: number[];
+      boxMatched: number[];
+    }>;
+    performanceMetrics?: Record<string, any>;
+    thresholdsNote?: string;
+  };
+  reviewStatus: CrossStudentReuseReviewStatus;
+  reviewedByFacultyId: string | null;
+  reviewedByName: string | null;
+  reviewNotes: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+
+
 

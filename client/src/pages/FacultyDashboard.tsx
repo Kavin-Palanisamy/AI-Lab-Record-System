@@ -483,7 +483,7 @@ export const FacultyDashboard: React.FC = () => {
               </p>
             </div>
 
-            {/* Status Filter */}
+            {/* Status Filter & Refresh */}
             <div className="flex items-center gap-2">
               <span className="text-xs text-slate-400">Filter:</span>
               <select
@@ -497,6 +497,15 @@ export const FacultyDashboard: React.FC = () => {
                 <option value="REJECTED">Blocked / Rejected</option>
                 <option value="PENDING">Pending</option>
               </select>
+              <button
+                onClick={loadDashboard}
+                disabled={isLoading}
+                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 flex items-center gap-1.5 transition"
+                title="Refresh Submissions"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-indigo-400' : 'text-slate-400'}`} />
+                <span>Refresh</span>
+              </button>
             </div>
           </div>
 
@@ -510,6 +519,7 @@ export const FacultyDashboard: React.FC = () => {
                     <th className="py-3 px-4">Experiment</th>
                     <th className="py-3 px-4">Mark</th>
                     <th className="py-3 px-4">Verification Result</th>
+                    <th className="py-3 px-4">Evidence Images</th>
                     <th className="py-3 px-4">Submission Date</th>
                     <th className="py-3 px-4 text-right">Action</th>
                   </tr>
@@ -517,7 +527,7 @@ export const FacultyDashboard: React.FC = () => {
                 <tbody className="divide-y divide-slate-800/60 text-slate-300">
                   {filteredRecords.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-slate-500">
+                      <td colSpan={7} className="py-8 text-center text-slate-500">
                         No laboratory submissions match current criteria.
                       </td>
                     </tr>
@@ -547,15 +557,33 @@ export const FacultyDashboard: React.FC = () => {
                             </div>
                           )}
                         </td>
+                        <td className="py-3 px-4">
+                          <div className="flex flex-col gap-1">
+                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold ${
+                              r.imagePath ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/60' : 'bg-slate-800 text-slate-400 border border-slate-700'
+                            }`}>
+                              <FileText className="w-2.5 h-2.5" />
+                              Contents: {r.imagePath ? 'Available' : 'Missing'}
+                            </span>
+                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold ${
+                              r.endBoxImagePath ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800/60' : 'bg-slate-800 text-slate-400 border border-slate-700'
+                            }`}>
+                              <BookOpen className="w-2.5 h-2.5" />
+                              End-Box: {r.endBoxImagePath ? 'Available' : 'Missing'}
+                            </span>
+                          </div>
+                        </td>
                         <td className="py-3 px-4 text-slate-400">
                           {r.submissionTimestamp ? new Date(r.submissionTimestamp).toLocaleString() : 'Recent'}
                         </td>
                         <td className="py-3 px-4 text-right">
                           <button
                             onClick={() => setOwnershipReviewRecord(r)}
-                            className="px-3 py-1.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/40 transition font-semibold text-[11px]"
+                            className="px-3 py-1.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/40 transition font-semibold text-[11px] inline-flex items-center gap-1.5"
+                            title="Inspect Evidence & Submission Images"
                           >
-                            Inspect Evidence
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Inspect Evidence & Images</span>
                           </button>
                         </td>
                       </tr>
@@ -844,16 +872,21 @@ export const FacultyDashboard: React.FC = () => {
       {/* MODAL 3: OWNERSHIP REVIEW */}
       {/* ───────────────────────────────────────────────────────────── */}
       {ownershipReviewRecord && (
-        <FacultyOwnershipReview
-          recordId={ownershipReviewRecord.id}
-          recordCode={ownershipReviewRecord.uniqueRecordCode}
-          studentName={ownershipReviewRecord.student?.name}
-          onClose={() => setOwnershipReviewRecord(null)}
-          onAction={() => {
-            setOwnershipReviewRecord(null);
-            loadDashboard();
-          }}
-        />
+        <div
+          onClick={() => setOwnershipReviewRecord(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+        >
+          <FacultyOwnershipReview
+            recordId={ownershipReviewRecord.id}
+            recordCode={ownershipReviewRecord.uniqueRecordCode}
+            studentName={ownershipReviewRecord.student?.name}
+            onClose={() => setOwnershipReviewRecord(null)}
+            onAction={() => {
+              setOwnershipReviewRecord(null);
+              loadDashboard();
+            }}
+          />
+        </div>
       )}
     </div>
   );
