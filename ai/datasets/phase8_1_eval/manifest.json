@@ -1,0 +1,423 @@
+{
+  "datasetName": "SecureLab Phase 8.1 Real-World Validation & False-Positive Reduction Evaluation Set",
+  "totalPairs": 16,
+  "positiveCount": 9,
+  "negativeCount": 7,
+  "sourceReferences": {
+    "realNotebookContents": "ai/datasets/raw/student_001/exp_001/contents.jpg",
+    "realNotebookEndbox": "ai/datasets/raw/student_001/exp_001/endbox.jpg",
+    "pilotCompare": "dataset/pilot/pilot_manifest.json"
+  },
+  "pairs": [
+    {
+      "pairId": "pos_exact_duplicate",
+      "category": "exact_duplicate",
+      "groundTruth": "POSITIVE_REUSE",
+      "contentsPath": "pos_exact_c.jpg",
+      "endboxPath": "pos_exact_e.jpg",
+      "referenceContentsPath": "base_contents.jpg",
+      "referenceEndboxPath": "base_endbox.jpg",
+      "reason": "Byte-for-byte SHA-256 identical copy of Student 001 contents & endbox images.",
+      "ocrMockMetadata": null,
+      "refOcrMockMetadata": null
+    },
+    {
+      "pairId": "pos_recompressed_q35",
+      "category": "recompressed_duplicate",
+      "groundTruth": "POSITIVE_REUSE",
+      "contentsPath": "pos_recomp_c.jpg",
+      "endboxPath": "pos_recomp_e.jpg",
+      "referenceContentsPath": "base_contents.jpg",
+      "referenceEndboxPath": "base_endbox.jpg",
+      "reason": "Same physical images saved with aggressive JPEG quality=35 recompression.",
+      "ocrMockMetadata": null,
+      "refOcrMockMetadata": null
+    },
+    {
+      "pairId": "pos_resized_50pct",
+      "category": "resized_duplicate",
+      "groundTruth": "POSITIVE_REUSE",
+      "contentsPath": "pos_resize_c.jpg",
+      "endboxPath": "pos_resize_e.jpg",
+      "referenceContentsPath": "base_contents.jpg",
+      "referenceEndboxPath": "base_endbox.jpg",
+      "reason": "Same underlying document downscaled to 50% width and height.",
+      "ocrMockMetadata": null,
+      "refOcrMockMetadata": null
+    },
+    {
+      "pairId": "pos_cropped_10pct",
+      "category": "cropped_duplicate",
+      "groundTruth": "POSITIVE_REUSE",
+      "contentsPath": "pos_crop_c.jpg",
+      "endboxPath": "pos_crop_e.jpg",
+      "referenceContentsPath": "base_contents.jpg",
+      "referenceEndboxPath": "base_endbox.jpg",
+      "reason": "Same document with 10% border cropped off all four edges.",
+      "ocrMockMetadata": null,
+      "refOcrMockMetadata": null
+    },
+    {
+      "pairId": "pos_rotated_90cw",
+      "category": "rotated_duplicate",
+      "groundTruth": "POSITIVE_REUSE",
+      "contentsPath": "pos_rot90_c.jpg",
+      "endboxPath": "pos_rot90_e.jpg",
+      "referenceContentsPath": "base_contents.jpg",
+      "referenceEndboxPath": "base_endbox.jpg",
+      "reason": "Same document rotated 90 degrees clockwise.",
+      "ocrMockMetadata": null,
+      "refOcrMockMetadata": null
+    },
+    {
+      "pairId": "pos_rephotographed",
+      "category": "rephotographed_document",
+      "groundTruth": "POSITIVE_REUSE",
+      "contentsPath": "pos_rephoto_c.jpg",
+      "endboxPath": "pos_rephoto_e.jpg",
+      "referenceContentsPath": "base_contents.jpg",
+      "referenceEndboxPath": "base_endbox.jpg",
+      "reason": "Simulated camera re-capture of Student 001 page (2.5 deg tilt, perspective warp, shadow gradient, noise, JPEG q58).",
+      "ocrMockMetadata": null,
+      "refOcrMockMetadata": null
+    },
+    {
+      "pairId": "pos_perspective_warp",
+      "category": "mild_perspective_distortion",
+      "groundTruth": "POSITIVE_REUSE",
+      "contentsPath": "pos_persp_c.jpg",
+      "endboxPath": "pos_persp_e.jpg",
+      "referenceContentsPath": "base_contents.jpg",
+      "referenceEndboxPath": "base_endbox.jpg",
+      "reason": "Same physical document captured at an oblique projective camera angle.",
+      "ocrMockMetadata": null,
+      "refOcrMockMetadata": null
+    },
+    {
+      "pairId": "pos_brightness_shift",
+      "category": "brightness_variant",
+      "groundTruth": "POSITIVE_REUSE",
+      "contentsPath": "pos_bright_c.jpg",
+      "endboxPath": "pos_bright_e.jpg",
+      "referenceContentsPath": "base_contents.jpg",
+      "referenceEndboxPath": "base_endbox.jpg",
+      "reason": "Same document with significant global exposure/brightness shift.",
+      "ocrMockMetadata": null,
+      "refOcrMockMetadata": null
+    },
+    {
+      "pairId": "pos_contrast_shift",
+      "category": "contrast_variant",
+      "groundTruth": "POSITIVE_REUSE",
+      "contentsPath": "pos_contrast_c.jpg",
+      "endboxPath": "pos_contrast_e.jpg",
+      "referenceContentsPath": "base_contents.jpg",
+      "referenceEndboxPath": "base_endbox.jpg",
+      "reason": "Same document with altered global tonal contrast.",
+      "ocrMockMetadata": null,
+      "refOcrMockMetadata": null
+    },
+    {
+      "pairId": "neg_same_template_diff_handwriting",
+      "category": "same_template_diff_handwriting",
+      "groundTruth": "NEGATIVE_DISTINCT",
+      "contentsPath": "neg1_c.jpg",
+      "endboxPath": "neg1_e.jpg",
+      "referenceContentsPath": "base_contents.jpg",
+      "referenceEndboxPath": "base_endbox.jpg",
+      "reason": "Different student using identical physical printed notebook template with distinct experiments, marks, and handwriting.",
+      "ocrMockMetadata": {
+        "contents": {
+          "rows": [
+            {
+              "experimentTitle": "Thevenin Norton Verification",
+              "pageNumber": "09",
+              "marks": "64"
+            },
+            {
+              "experimentTitle": "Superposition & Reciprocity",
+              "pageNumber": "18",
+              "marks": "71"
+            },
+            {
+              "experimentTitle": "DC Shunt Motor Load Test",
+              "pageNumber": "31",
+              "marks": "68"
+            },
+            {
+              "experimentTitle": "Swinburne Test on DC Machine",
+              "pageNumber": "45",
+              "marks": "72"
+            },
+            {
+              "experimentTitle": "Three Phase Star Delta Power",
+              "pageNumber": "60",
+              "marks": "67"
+            }
+          ]
+        },
+        "endbox": {
+          "pageNumber": "31",
+          "marks": {
+            "preLab": "8",
+            "execution": "21",
+            "result": "18",
+            "postLab": "8",
+            "labRecord": "9",
+            "total": "64"
+          }
+        }
+      },
+      "refOcrMockMetadata": null
+    },
+    {
+      "pairId": "neg_same_experiment_diff_student",
+      "category": "same_experiment_diff_student",
+      "groundTruth": "NEGATIVE_DISTINCT",
+      "contentsPath": "neg2_c.jpg",
+      "endboxPath": "neg2_e.jpg",
+      "referenceContentsPath": "base_contents.jpg",
+      "referenceEndboxPath": "base_endbox.jpg",
+      "reason": "Same laboratory experiment topic conducted by a different student with different dates, pages, marks, and paragraph phrasing.",
+      "ocrMockMetadata": {
+        "contents": {
+          "rows": [
+            {
+              "experimentTitle": "VI Characteristics of SCR and TRIAC",
+              "pageNumber": "12",
+              "marks": "62"
+            },
+            {
+              "experimentTitle": "MOSFET and IGBT Transfer Plot",
+              "pageNumber": "24",
+              "marks": "66"
+            },
+            {
+              "experimentTitle": "Buck Boost DC Converter Study",
+              "pageNumber": "38",
+              "marks": "70"
+            }
+          ]
+        },
+        "endbox": {
+          "pageNumber": "12",
+          "marks": {
+            "preLab": "7",
+            "execution": "20",
+            "result": "17",
+            "postLab": "9",
+            "labRecord": "9",
+            "total": "62"
+          }
+        }
+      },
+      "refOcrMockMetadata": null
+    },
+    {
+      "pairId": "neg_same_printed_table_diff_marks",
+      "category": "same_printed_table_diff_marks",
+      "groundTruth": "NEGATIVE_DISTINCT",
+      "contentsPath": "neg3_c.jpg",
+      "endboxPath": "neg3_e.jpg",
+      "referenceContentsPath": "base_contents.jpg",
+      "referenceEndboxPath": "base_endbox.jpg",
+      "reason": "Same printed Evaluation Box rubric ('Details / Marks Allotted / 10/25/20/10/10/75') with different handwritten awarded marks and result.",
+      "ocrMockMetadata": {
+        "contents": {
+          "rows": [
+            {
+              "experimentTitle": "Transformer Polarity Ratio Test",
+              "pageNumber": "52",
+              "marks": "62"
+            }
+          ]
+        },
+        "endbox": {
+          "pageNumber": "52",
+          "marks": {
+            "preLab": "9",
+            "execution": "22",
+            "result": "16",
+            "postLab": "7",
+            "labRecord": "8",
+            "total": "62"
+          }
+        }
+      },
+      "refOcrMockMetadata": null
+    },
+    {
+      "pairId": "neg_same_title_diff_page_content",
+      "category": "same_title_diff_page_content",
+      "groundTruth": "NEGATIVE_DISTINCT",
+      "contentsPath": "neg4_c.jpg",
+      "endboxPath": "neg4_e.jpg",
+      "referenceContentsPath": "base_contents.jpg",
+      "referenceEndboxPath": "base_endbox.jpg",
+      "reason": "Contains matching experiment #1 title while rest of page, page numbers (84), dates, marks (68), and prose are independent.",
+      "ocrMockMetadata": {
+        "contents": {
+          "rows": [
+            {
+              "experimentTitle": "VI Characteristics of SCR and TRIAC",
+              "pageNumber": "84",
+              "marks": "68"
+            },
+            {
+              "experimentTitle": "Single Phase Inverter PWM Wave",
+              "pageNumber": "98",
+              "marks": "74"
+            },
+            {
+              "experimentTitle": "ZVS Resonant Switching Circuit",
+              "pageNumber": "112",
+              "marks": "71"
+            }
+          ]
+        },
+        "endbox": {
+          "pageNumber": "84",
+          "marks": {
+            "preLab": "9",
+            "execution": "23",
+            "result": "19",
+            "postLab": "8",
+            "labRecord": "9",
+            "total": "68"
+          }
+        }
+      },
+      "refOcrMockMetadata": null
+    },
+    {
+      "pairId": "neg_diff_experiment_same_format",
+      "category": "diff_experiment_same_notebook_format",
+      "groundTruth": "NEGATIVE_DISTINCT",
+      "contentsPath": "neg5_c.jpg",
+      "endboxPath": "neg5_e.jpg",
+      "referenceContentsPath": "base_contents.jpg",
+      "referenceEndboxPath": "base_endbox.jpg",
+      "reason": "Completely different EEE machine experiments written on the identical printed notebook template.",
+      "ocrMockMetadata": {
+        "contents": {
+          "rows": [
+            {
+              "experimentTitle": "Slip Test on Salient Pole Alternator",
+              "pageNumber": "15",
+              "marks": "69"
+            },
+            {
+              "experimentTitle": "Synchronization Grid Bus Bar Test",
+              "pageNumber": "28",
+              "marks": "72"
+            },
+            {
+              "experimentTitle": "V Curve Synchronous Motor Study",
+              "pageNumber": "42",
+              "marks": "66"
+            }
+          ]
+        },
+        "endbox": {
+          "pageNumber": "15",
+          "marks": {
+            "preLab": "9",
+            "execution": "21",
+            "result": "17",
+            "postLab": "8",
+            "labRecord": "9",
+            "total": "64"
+          }
+        }
+      },
+      "refOcrMockMetadata": null
+    },
+    {
+      "pairId": "neg_pilot_index_diff_exp",
+      "category": "pilot_cross_experiment_index",
+      "groundTruth": "NEGATIVE_DISTINCT",
+      "contentsPath": "pilot_s2_e2_c.png",
+      "endboxPath": "pilot_s2_e2_c.png",
+      "referenceContentsPath": "pilot_s1_e1_c.png",
+      "referenceEndboxPath": "pilot_s1_e1_c.png",
+      "reason": "Existing Pilot Dataset Student 02 EXP02 ('Load Test on DC Shunt Motor', pages 7-12) vs Student 01 EXP01 ('Thevenin and Norton Theorems', pages 1-6) Index strips sharing Pilot header layout.",
+      "ocrMockMetadata": {
+        "contents": {
+          "rows": [
+            {
+              "experimentTitle": "Load Test on DC Shunt Motor",
+              "pageNumber": "7-12",
+              "marks": "9.0"
+            }
+          ]
+        },
+        "endbox": null
+      },
+      "refOcrMockMetadata": {
+        "contents": {
+          "rows": [
+            {
+              "experimentTitle": "Thevenin and Norton Theorems",
+              "pageNumber": "1-6",
+              "marks": "9.0"
+            }
+          ]
+        },
+        "endbox": null
+      }
+    },
+    {
+      "pairId": "neg_similar_layout_diff_content",
+      "category": "similar_layout_diff_content",
+      "groundTruth": "NEGATIVE_DISTINCT",
+      "contentsPath": "neg6_c.jpg",
+      "endboxPath": "neg6_e.jpg",
+      "referenceContentsPath": "base_contents.jpg",
+      "referenceEndboxPath": "base_endbox.jpg",
+      "reason": "5-row Contents & Endbox layout mimicking overall text spatial rhythm with completely distinct subjects, values, and strokes.",
+      "ocrMockMetadata": {
+        "contents": {
+          "rows": [
+            {
+              "experimentTitle": "Kirchhoff Mesh Nodal Analysis",
+              "pageNumber": "05",
+              "marks": "65"
+            },
+            {
+              "experimentTitle": "Maximum Power Transfer Theorem",
+              "pageNumber": "14",
+              "marks": "71"
+            },
+            {
+              "experimentTitle": "Series R L C Phasor Diagram",
+              "pageNumber": "23",
+              "marks": "67"
+            },
+            {
+              "experimentTitle": "Parallel Resonance Q Factor",
+              "pageNumber": "34",
+              "marks": "74"
+            },
+            {
+              "experimentTitle": "Two Wattmeter Three Phase Load",
+              "pageNumber": "47",
+              "marks": "69"
+            }
+          ]
+        },
+        "endbox": {
+          "pageNumber": "23",
+          "marks": {
+            "preLab": "8",
+            "execution": "22",
+            "result": "19",
+            "postLab": "9",
+            "labRecord": "9",
+            "total": "67"
+          }
+        }
+      },
+      "refOcrMockMetadata": null
+    }
+  ]
+}

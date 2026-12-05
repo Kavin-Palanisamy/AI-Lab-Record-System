@@ -252,12 +252,11 @@ export class DocumentOwnershipVerificationService {
     if (indexExactReuse.detected || endBoxExactReuse.detected) {
       signals.push({
         signal:   'EXACT_DOCUMENT_IMAGE_REUSE',
-        isHard:   true,
+        isHard:   false,
         detected: true,
-        detail:   'Submitted image is an exact cryptographic match to a previously submitted document associated with another student account.',
+        detail:   'Exact duplicate detected: submitted image matches a previously uploaded image from another student account and requires faculty review.',
       });
-      hasHardRejection = true;
-      reviewReasons.push('Exact document image reuse detected: submitted evidence matches a previously verified record from another student account.');
+      reviewReasons.push('Potential cross-student document reuse flagged (exact image match): routed for faculty review.');
     }
 
     // ── 7. PERCEPTUAL / PAIR DOCUMENT REUSE DETECTION ────────────────────────
