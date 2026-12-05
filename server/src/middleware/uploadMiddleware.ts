@@ -6,10 +6,14 @@ const storage = multer.memoryStorage();
 export const uploadRecordImage = multer({
   storage,
   limits: {
-    fileSize: 10 * 1024 * 1024, // 10MB limit
+    fileSize: 15 * 1024 * 1024, // 15MB limit per image
   },
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) {
+    const allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+    const ext = (file.originalname || '').toLowerCase();
+    const hasValidExt = /\.(jpe?g|png|webp)$/i.test(ext);
+
+    if (allowedMimes.includes(file.mimetype) || hasValidExt) {
       cb(null, true);
     } else {
       cb(new Error('Only image files (PNG, JPG, JPEG, WEBP) are allowed') as any, false);

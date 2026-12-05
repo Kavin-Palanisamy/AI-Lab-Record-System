@@ -43,6 +43,12 @@ storage/uploads/*
 !storage/uploads/.gitkeep
 storage/backups/*
 !storage/backups/.gitkeep
+server/storage/uploads/*
+!server/storage/uploads/.gitkeep
+server/storage/submissions/*
+!server/storage/submissions/.gitkeep
+ai-service/storage/*
+!ai-service/storage/.gitkeep
 
 # Machine Learning / YOLO runs & checkpoints
 runs/

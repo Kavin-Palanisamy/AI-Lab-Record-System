@@ -21,6 +21,15 @@ enum SessionStatus {
   LOCKED
 }
 
+enum RecordLifecycleState {
+  GENERATED
+  SUBMITTABLE
+  SUBMITTED
+  VERIFIED
+  REJECTED
+  LOCKED
+}
+
 model Student {
   id             String      @id @default(uuid())
   registerNumber String      @unique
@@ -37,14 +46,16 @@ model Student {
 }
 
 model Faculty {
-  id           String       @id @default(uuid())
-  name         String
-  email        String       @unique
-  passwordHash String
-  department   String
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
-  sessions     LabSession[]
+  id                     String                   @id @default(uuid())
+  name                   String
+  email                  String                   @unique
+  passwordHash           String
+  department             String
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime                 @updatedAt
+  sessions               LabSession[]
+  ocrFieldVerifications  FacultyOcrVerification[]
+  reuseReviews           CrossStudentReuseMatch[] @relation("FacultyReuseReviewer")
 
   @@map("faculties")
 }
@@ -55,6 +66,13 @@ model Experiment {
   title            String
   subject          String
   description      String
+  endBoxPageNumber Int?
+  maxMark          Float        @default(10.0)
+  isActive         Boolean      @default(true)
+  department       String?
+  academicYear     String?
+  semester         String?
+  section          String?
   createdAt        DateTime     @default(now())
   sessions         LabSession[]
   records          LabRecord[]
@@ -63,57 +81,96 @@ model Experiment {
 }
 
 model LabSession {
-  id           String        @id @default(uuid())
-  experimentId String
-  facultyId    String
-  sessionDate  DateTime
-  sessionCode  String        @unique
-  subject      String        @default("Electrical Machines Laboratory")
-  className    String        @default("III EEE")
-  section      String        @default("A")
-  maxMark      Float         @default(10.0)
-  startTime    String?
-  endTime      String?
-  status       SessionStatus @default(ACTIVE)
-  lockedAt     DateTime?
-  createdAt    DateTime      @default(now())
-  experiment   Experiment    @relation(fields: [experimentId], references: [id])
-  faculty      Faculty       @relation(fields: [facultyId], references: [id])
-  records      LabRecord[]
+  id                      String        @id @default(uuid())
+  experimentId            String
+  facultyId               String
+  sessionDate             DateTime
+  sessionCode             String        @unique
+  subject                 String        @default("Electrical Machines Laboratory")
+  className               String        @default("III EEE")
+  section                 String        @default("A")
+  maxMark                 Float         @default(10.0)
+  startTime               String?
+  endTime                 String?
+  status                  SessionStatus @default(ACTIVE)
+  templateVersion         String        @default("EEE-LAB-TEMPLATE-V1")
+  submissionWindowMinutes Int?
+  windowStartTime         DateTime?
+  windowEndTime           DateTime?
+  allowLateSubmission     Boolean       @default(false)
+  lockedAt                DateTime?
+  createdAt               DateTime      @default(now())
+  experiment              Experiment    @relation(fields: [experimentId], references: [id])
+  faculty                 Faculty       @relation(fields: [facultyId], references: [id])
+  records                 LabRecord[]
 
   @@map("lab_sessions")
 }
 
 model LabRecord {
-  id                            String        @id @default(uuid())
+  id                            String               @id @default(uuid())
   studentId                     String
   experimentId                  String
   labSessionId                  String
-  uniqueRecordCode              String        @unique
-  qrToken                       String        @unique
+  uniqueRecordCode              String               @unique
+  qrToken                       String               @unique
   imagePath                     String?
+  endBoxImagePath               String?
   detectedStudentRegisterNumber String?
   detectedMark                  Float?
   facultyAwardedMark            Float?
   markVerificationStatus        String?
-  maxMark                       Float         @default(10.0)
-  status                        RecordStatus  @default(PENDING)
+  maxMark                       Float                @default(10.0)
+  status                        RecordStatus         @default(PENDING)
   aiConfidence                  Float?
   aiExtractedData               String?
-  facultySignaturePresent       Boolean?      @default(false)
+  facultySignaturePresent       Boolean?             @default(false)
   manualReviewReason            String?
   facultyCorrectionHistory       String?
   submissionTimestamp           DateTime?
-  isLocked                      Boolean       @default(false)
-  createdAt                     DateTime      @default(now())
-  updatedAt                     DateTime      @updatedAt
+  isLocked                      Boolean              @default(false)
+  templateVersion               String               @default("EEE-LAB-TEMPLATE-V1")
+  reviewDurationSeconds         Float?
+  firstSubmittedAt              DateTime?
+  lastSubmittedAt               DateTime?
+  submissionCount               Int                  @default(0)
+  lifecycleState                RecordLifecycleState @default(SUBMITTABLE)
+  createdAt                     DateTime             @default(now())
+  updatedAt                     DateTime             @updatedAt
 
-  student    Student    @relation(fields: [studentId], references: [id])
-  experiment Experiment @relation(fields: [experimentId], references: [id])
-  labSession LabSession @relation(fields: [labSessionId], references: [id])
+  student               Student                  @relation(fields: [studentId], references: [id])
+  experiment            Experiment               @relation(fields: [experimentId], references: [id])
+  labSession            LabSession               @relation(fields: [labSessionId], references: [id])
+  facultyVerifications  FacultyOcrVerification[]
+  fingerprints          DocumentFingerprint[]
+  reuseMatches          CrossStudentReuseMatch[] @relation("CurrentReuseMatches")
 
   @@unique([studentId, experimentId, labSessionId])
   @@map("lab_records")
+}
+
+model FacultyOcrVerification {
+  id                  String   @id @default(uuid())
+  recordId            String
+  documentSection     String
+  rowIndex            Int      @default(0)
+  fieldKey            String
+  originalOcrValue    String?
+  originalConfidence  Float?
+  facultyValue        String?
+  verificationStatus  String
+  notes               String?
+  verifiedByFacultyId String
+  verifiedByName      String
+  verifiedAt          DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  record  LabRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  faculty Faculty   @relation(fields: [verifiedByFacultyId], references: [id])
+
+  @@unique([recordId, documentSection, rowIndex, fieldKey])
+  @@index([recordId])
+  @@map("faculty_ocr_verifications")
 }
 
 model AuditLog {
@@ -127,4 +184,64 @@ model AuditLog {
   createdAt  DateTime @default(now())
 
   @@map("audit_logs")
+}
+
+model DocumentFingerprint {
+  id                    String   @id @default(uuid())
+  recordId              String
+  studentId             String
+  imageType             String   // "INDEX" | "END_BOX"
+  exactSha256           String
+  pHash                 String
+  dHash                 String
+  aHash                 String
+  cropHashesJson        String?
+  spatialVectorJson     String?
+  layoutSignatureJson   String?
+  handwritingVectorJson String?
+  orientationDeg        Int      @default(0)
+  width                 Int      @default(0)
+  height                Int      @default(0)
+  provider              String   @default("node-fallback-v1")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  record LabRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@unique([recordId, imageType])
+  @@index([exactSha256])
+  @@index([studentId])
+  @@map("document_fingerprints")
+}
+
+model CrossStudentReuseMatch {
+  id                          String    @id @default(uuid())
+  recordId                    String
+  studentId                   String
+  matchedRecordId             String?
+  matchedStudentId            String?
+  classification              String    // EXACT_DUPLICATE | HIGH_VISUAL_SIMILARITY | PARTIAL_DOCUMENT_SIMILARITY | NO_SIGNIFICANT_SIMILARITY | INSUFFICIENT_EVIDENCE
+  exactHashMatch              Boolean   @default(false)
+  matchedImageTypes           String    @default("")
+  imageSimilarityScore        Float     @default(0.0)
+  documentContentSimilarity   Float     @default(0.0)
+  layoutStructureSimilarity   Float     @default(0.0)
+  handwritingRegionSimilarity Float     @default(0.0)
+  reasonsJson                 String
+  evidenceJson                String
+  reviewStatus                String    @default("PENDING_REVIEW") // PENDING_REVIEW | LEGITIMATE_SIMILARITY_CONFIRMED | FLAGGED_FOR_INVESTIGATION | REVIEWED | FRESH_EVIDENCE_REQUESTED
+  reviewedByFacultyId         String?
+  reviewedByName              String?
+  reviewNotes                 String?
+  reviewedAt                  DateTime?
+  createdAt                   DateTime  @default(now())
+  updatedAt                   DateTime  @updatedAt
+
+  record   LabRecord @relation("CurrentReuseMatches", fields: [recordId], references: [id], onDelete: Cascade)
+  reviewer Faculty?  @relation("FacultyReuseReviewer", fields: [reviewedByFacultyId], references: [id])
+
+  @@index([recordId])
+  @@index([matchedRecordId])
+  @@index([studentId])
+  @@map("cross_student_reuse_matches")
 }

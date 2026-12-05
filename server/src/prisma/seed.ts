@@ -20,7 +20,7 @@ async function main() {
       name: 'Kavin',
       email: 'kavin@college.edu',
       passwordHash,
-      className: 'B.Tech IT - III Year',
+      className: 'III EEE',
       section: 'A',
     },
   });
@@ -34,7 +34,7 @@ async function main() {
       name: 'Arun',
       email: 'arun@college.edu',
       passwordHash,
-      className: 'B.Tech IT - III Year',
+      className: 'III EEE',
       section: 'A',
     },
   });
@@ -48,7 +48,7 @@ async function main() {
       name: 'Priya',
       email: 'priya@college.edu',
       passwordHash,
-      className: 'B.Tech IT - III Year',
+      className: 'III EEE',
       section: 'A',
     },
   });
@@ -64,7 +64,7 @@ async function main() {
       name: 'Dr. Ramanathan (Demo Faculty)',
       email: 'faculty@college.edu',
       passwordHash,
-      department: 'Information Technology',
+      department: 'Department of Electrical and Electronics Engineering',
     },
   });
 
@@ -77,9 +77,13 @@ async function main() {
     create: {
       id: 'exp-1',
       experimentNumber: 1,
-      title: 'Basic Electrical Measurements',
-      subject: 'Circuits & Instrumentation Lab',
-      description: 'Measurement of voltage, current, and power using digital multimeter and verification of Ohm’s law.',
+      title: 'Transformer Open Circuit Test',
+      subject: 'Electrical Machines Laboratory',
+      description: 'Determination of equivalent circuit parameters, iron loss, and core characteristics of single-phase transformer.',
+      endBoxPageNumber: 12,
+      maxMark: 10.0,
+      isActive: true,
+      department: 'Department of Electrical and Electronics Engineering',
     },
   });
 
@@ -89,9 +93,13 @@ async function main() {
     create: {
       id: 'exp-2',
       experimentNumber: 2,
-      title: 'DC Machine Test',
-      subject: 'Electrical Machines Lab',
-      description: 'Load test on DC shunt motor and plotting electrical efficiency curve.',
+      title: 'Transformer Short Circuit Test',
+      subject: 'Electrical Machines Laboratory',
+      description: 'Determination of equivalent impedance, copper loss, and efficiency of single-phase transformer under rated current.',
+      endBoxPageNumber: 18,
+      maxMark: 10.0,
+      isActive: true,
+      department: 'Department of Electrical and Electronics Engineering',
     },
   });
 
@@ -101,13 +109,65 @@ async function main() {
     create: {
       id: 'exp-3',
       experimentNumber: 3,
-      title: 'Digital Electronics',
-      subject: 'Digital Systems Lab',
+      title: 'Digital Logic Verification',
+      subject: 'Digital Electronics Laboratory',
       description: 'Design and implementation of Combinational Logic Circuits and verification of Truth Tables.',
+      endBoxPageNumber: 25,
+      maxMark: 10.0,
+      isActive: true,
+      department: 'Department of Electrical and Electronics Engineering',
     },
   });
 
-  console.log(`✓ Seeded experiments: Exp 1, Exp 2, Exp 3`);
+  await prisma.experiment.upsert({
+    where: { id: 'exp-4' },
+    update: {},
+    create: {
+      id: 'exp-4',
+      experimentNumber: 4,
+      title: 'RLC Series and Parallel Resonance',
+      subject: 'Electrical Circuits & Instrumentation Laboratory',
+      description: 'Frequency response characteristics, bandwidth, and quality factor determination in RLC circuits.',
+      endBoxPageNumber: 32,
+      maxMark: 10.0,
+      isActive: true,
+      department: 'Department of Electrical and Electronics Engineering',
+    },
+  });
+
+  await prisma.experiment.upsert({
+    where: { id: 'exp-5' },
+    update: {},
+    create: {
+      id: 'exp-5',
+      experimentNumber: 5,
+      title: 'SCR Controlled Rectifier',
+      subject: 'Power Electronics Laboratory',
+      description: 'Single-phase half-wave and full-wave controlled rectifier with resistive and inductive loads.',
+      endBoxPageNumber: 38,
+      maxMark: 10.0,
+      isActive: true,
+      department: 'Department of Electrical and Electronics Engineering',
+    },
+  });
+
+  await prisma.experiment.upsert({
+    where: { id: 'exp-6' },
+    update: {},
+    create: {
+      id: 'exp-6',
+      experimentNumber: 6,
+      title: '8051 Microcontroller Timer & Port Interfacing',
+      subject: 'Microcontroller Laboratory',
+      description: 'Programming 8051 timers for square wave generation and 8-bit LED / 7-segment display interfacing.',
+      endBoxPageNumber: 44,
+      maxMark: 10.0,
+      isActive: true,
+      department: 'Department of Electrical and Electronics Engineering',
+    },
+  });
+
+  console.log(`✓ Seeded experiments: Exp 1 through Exp 6`);
 
   // 4. Seed Lab Sessions
   const session11 = await prisma.labSession.upsert({
@@ -119,6 +179,11 @@ async function main() {
       facultyId: faculty.id,
       sessionDate: new Date('2026-09-21T09:00:00Z'),
       sessionCode: 'SESSION11',
+      subject: 'Electrical Machines Laboratory',
+      className: 'III EEE',
+      section: 'A',
+      startTime: '09:00 AM',
+      endTime: '12:00 PM',
     },
   });
 
@@ -131,6 +196,11 @@ async function main() {
       facultyId: faculty.id,
       sessionDate: new Date('2026-09-25T09:00:00Z'),
       sessionCode: 'SESSION10',
+      subject: 'Electrical Machines Laboratory',
+      className: 'III EEE',
+      section: 'A',
+      startTime: '09:00 AM',
+      endTime: '12:00 PM',
     },
   });
 
@@ -143,15 +213,20 @@ async function main() {
       facultyId: faculty.id,
       sessionDate: new Date('2026-09-28T09:00:00Z'),
       sessionCode: 'SESSION12',
+      subject: 'Digital Electronics Laboratory',
+      className: 'III EEE',
+      section: 'A',
+      startTime: '09:00 AM',
+      endTime: '12:00 PM',
     },
   });
 
   console.log(`✓ Seeded lab sessions: SESSION10, SESSION11, SESSION12`);
 
-  // 5. Seed Lab Records
+  // 5. Seed Lab Records (match on deterministic primary id for strict idempotency)
   // Kavin Exp 1 (Verified 8/10)
   await prisma.labRecord.upsert({
-    where: { uniqueRecordCode: generateUniqueRecordCode('048', 1, 'SESSION11') },
+    where: { id: 'record-kavin-exp1' },
     update: {},
     create: {
       id: 'record-kavin-exp1',
@@ -169,7 +244,7 @@ async function main() {
 
   // Kavin Exp 2 (Pending)
   await prisma.labRecord.upsert({
-    where: { uniqueRecordCode: generateUniqueRecordCode('048', 2, 'SESSION10') },
+    where: { id: 'record-kavin-exp2' },
     update: {},
     create: {
       id: 'record-kavin-exp2',
@@ -186,7 +261,7 @@ async function main() {
 
   // Kavin Exp 3 (Ready for submission demo)
   await prisma.labRecord.upsert({
-    where: { uniqueRecordCode: generateUniqueRecordCode('048', 3, 'SESSION12') },
+    where: { id: 'record-kavin-exp3' },
     update: {},
     create: {
       id: 'record-kavin-exp3',
@@ -202,7 +277,7 @@ async function main() {
 
   // Arun Exp 3 (Arun's record to test ownership mismatch)
   await prisma.labRecord.upsert({
-    where: { uniqueRecordCode: generateUniqueRecordCode('052', 3, 'SESSION12') },
+    where: { id: 'record-arun-exp3' },
     update: {},
     create: {
       id: 'record-arun-exp3',
@@ -218,7 +293,7 @@ async function main() {
 
   // Priya Exp 3
   await prisma.labRecord.upsert({
-    where: { uniqueRecordCode: generateUniqueRecordCode('053', 3, 'SESSION12') },
+    where: { id: 'record-priya-exp3' },
     update: {},
     create: {
       id: 'record-priya-exp3',
