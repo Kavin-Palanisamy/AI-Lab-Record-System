@@ -233,7 +233,7 @@ describe('Phase 9: Real EEE Pilot & Production-Ready Release Tests', () => {
     );
 
     expect(res.status).toBe(200);
-    expect(res.body.data.ownershipStatus).toBe('REJECTED');
+    expect(res.body.data.ownershipStatus).toBe('MANUAL_REVIEW');
     expect(res.body.data.summary.exactReuse).toBe(true);
   });
 

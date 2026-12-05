@@ -345,14 +345,14 @@ describe('Phase 8: Document Ownership Verification Validation & Attacks A–N', 
   });
 
   // ─── 13. Adversarial Attacks A–N ─────────────────────────────────────────────
-  it('Requirement 13: Adversarial Attack A (Exact Duplicate) is detected and rejected', async () => {
+  it('Requirement 13: Adversarial Attack A (Exact Duplicate) is detected and routed to MANUAL_REVIEW without auto-rejecting', async () => {
     // Kavin submits genuine
     await analyzeOwnership(kavinToken, kavinRecord.id, 'p7_kavin_index_exp4.png', 'p7_kavin_endbox_exp4.png');
 
     // Arun submits exact same images
     const res = await analyzeOwnership(arunToken, arunRecord.id, 'p7_kavin_index_exp4.png', 'p7_kavin_endbox_exp4.png');
     expect(res.status).toBe(200);
-    expect(res.body.data.ownershipStatus).toBe('REJECTED');
+    expect(res.body.data.ownershipStatus).toBe('MANUAL_REVIEW');
     expect(res.body.data.summary.exactReuse).toBe(true);
   });
 

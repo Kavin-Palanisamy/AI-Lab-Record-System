@@ -223,8 +223,8 @@ describe('Phase 9 Real-World EEE Lab Workflow Redesign Tests', () => {
       .attach('image2', fs.readFileSync(img2Path), 'arun_copy_endbox.png');
 
     expect(arunRes.status).toBe(200);
-    expect(arunRes.body.data.ownershipStatus).toBe('REJECTED');
-    expect(arunRes.body.data.studentStatus).toBe('BLOCKED');
+    expect(arunRes.body.data.ownershipStatus).toBe('MANUAL_REVIEW');
+    expect(arunRes.body.data.studentStatus).toBe('INSUFFICIENT_EVIDENCE');
     expect(arunRes.body.data.summary.exactReuse).toBe(true);
   });
 
